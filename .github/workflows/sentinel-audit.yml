@@ -1,0 +1,80 @@
+name: SentinelUX Security & User Audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'Target Staging / Production URL to audit (must be owned/authorized)'
+        required: true
+        type: string
+      audit_mode:
+        description: 'Audit mode (all, security, user)'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - security
+          - user
+      ai_mode:
+        description: 'AI mode (api or none)'
+        required: false
+        default: 'none'
+        type: choice
+        options:
+          - none
+          - api
+      fail_on_critical:
+        description: 'Fail workflow if critical/high security findings exist'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  sentinel-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout SentinelUX
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run SentinelUX Defensive Audit
+        env:
+          AI_MODE: ${{ inputs.ai_mode }}
+          AI_PROVIDER: ${{ vars.AI_PROVIDER || 'gemini' }}
+          AI_MODEL: ${{ vars.AI_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          EXTRA_FLAGS=""
+          if [ "${{ inputs.fail_on_critical }}" = "true" ]; then
+            EXTRA_FLAGS="--fail-on-critical"
+          fi
+          npm run audit -- --url "${{ inputs.target_url }}" --mode "${{ inputs.audit_mode }}" --ai-mode "${{ inputs.ai_mode }}" $EXTRA_FLAGS
+
+      - name: Upload Separate Security & User Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-ux-reports
+          path: |
+            reports/*/security-report.*
+            reports/*/user-report.*
+          retention-days: 14

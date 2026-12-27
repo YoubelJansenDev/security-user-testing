@@ -1,0 +1,60 @@
+{
+  "targetUrl": "https://example.com",
+  "mode": "all",
+  "aiMode": "agent",
+  "allowLocalTargets": false,
+  "viewports": ["desktop", "mobile"],
+  "apiEndpoints": [
+    {
+      "name": "Health Check",
+      "path": "/api/health",
+      "method": "GET",
+      "requiresAuth": false
+    },
+    {
+      "name": "User Profile (Protected)",
+      "path": "/api/me",
+      "method": "GET",
+      "requiresAuth": true
+    },
+    {
+      "name": "Login Endpoint (Rate-Limit & Validation Check)",
+      "path": "/api/auth/login",
+      "method": "POST",
+      "requiresAuth": false,
+      "isAuthEndpoint": true,
+      "testInvalidPayload": {
+        "email": "not-an-email",
+        "password": ""
+      }
+    }
+  ],
+  "userScenarios": [
+    {
+      "name": "Landing Page & Initial Exploration",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "/",
+          "description": "Buka halaman utama aplikasi dan cek keterbacaan informasi awal"
+        },
+        {
+          "action": "wait",
+          "ms": 800,
+          "description": "Tunggu konten utama & gambar selesai dirender"
+        }
+      ]
+    }
+  ],
+  "imageThresholds": {
+    "maxFileSizeKb": 200,
+    "maxOversizeRatio": 2.0,
+    "requireModernFormatAboveKb": 50
+  },
+  "performanceThresholds": {
+    "maxLcpMs": 2500,
+    "maxCls": 0.1,
+    "maxApiResponseMs": 1500,
+    "maxJsonPayloadKb": 250
+  }
+}
